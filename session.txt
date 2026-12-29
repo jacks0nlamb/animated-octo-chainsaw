@@ -1,4 +1,4 @@
-SSH=ssh y0kKdR09PB8Zggx4EiNc@uptermd.upterm.dev
+SSH=ssh kQY2vbvtNmRBDJwbfACq@uptermd.upterm.dev
 
 --- INFO ---
 uname=arm64
@@ -24,5 +24,59 @@ runner: Set user remote access.
 Set the client options.
 Done.
 kickstart=ok
--rw-r--r--@ 1 runner  wheel    79K Dec 29 05:34 /tmp/initial-desktop.png
+-rw-r--r--@ 1 runner  wheel    79K Dec 29 06:42 /tmp/initial-desktop.png
 vnc_5900=listening
+
+--- VINE ---
+start=2026-12-29T06:42:44Z
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+
+100 1443k  100 1443k    0     0  4827k      0 --:--:-- --:--:-- --:--:-- 4827k
+curl_rc=0
+-rw-r--r--  1 runner  staff   1.4M Dec 29 06:42 /Users/runner/work/_temp/VineServer.dmg
+/Users/runner/work/_temp/VineServer.dmg: zlib compressed data
+Checksumming Protective Master Boot Record (MBR : 0)…
+Protective Master Boot Record (MBR :: verified   CRC32 $157BD8A1
+Checksumming GPT Header (Primary GPT Header : 1)…
+ GPT Header (Primary GPT Header : 1): verified   CRC32 $ED777A8E
+Checksumming GPT Partition Data (Primary GPT Table : 2)…
+GPT Partition Data (Primary GPT Tabl: verified   CRC32 $ED2E4FAC
+Checksumming  (Apple_Free : 3)…
+                    (Apple_Free : 3): verified   CRC32 $00000000
+Checksumming disk image (Apple_HFS : 4)…
+          disk image (Apple_HFS : 4): verified   CRC32 $CB411BFF
+Checksumming  (Apple_Free : 5)…
+                    (Apple_Free : 5): verified   CRC32 $00000000
+Checksumming GPT Partition Data (Backup GPT Table : 6)…
+GPT Partition Data (Backup GPT Table: verified   CRC32 $ED2E4FAC
+Checksumming GPT Header (Backup GPT Header : 7)…
+  GPT Header (Backup GPT Header : 7): verified   CRC32 $7842B5A5
+verified   CRC32 $C8F9370C
+/dev/disk7          	GUID_partition_scheme          	
+/dev/disk7s1        	Apple_HFS                      	/private/tmp/vine-mnt
+attach_rc=0
+total 0
+drwxr-xr-x  3 runner  staff  170 Nov 20  2023 .
+drwxrwxrwt  7 root    wheel  224 Dec 29 06:42 ..
+drwxr-xr-x  3 runner  staff  102 Nov 20  2023 Vine Server.app
+copy_rc=0
+osxvnc_bin=/Users/runner/vine-server/Vine Server.app/Contents/MacOS/OSXvnc-server
+storepasswd_bin=/Users/runner/vine-server/Vine Server.app/Contents/MacOS/storepasswd
+storing password succeeded.
+storepasswd_rc=0
+--- osxvnc log ---
+2026-12-29 06:43:00.044 OSXvnc-server[1455:8593] Arguments: -rfbport 5901 -rfbauth /Users/runner/vnc-passwd
+2026-12-29 06:43:00.361 OSXvnc-server[1455:8593] Running in Little Endian
+2026-12-29 06:43:00.398 OSXvnc-server[1455:8593] Waiting for clients
+2026-12-29 06:43:00.399 OSXvnc-server[1455:8742] An error occurred with service sjc22-bt150-41a1ea3a-f80c-4d3a-9d62-c971526e19ad-BED13A1A0713.local._rfb._tcp.., error code = -72004
+2026-12-29 06:43:00.400 OSXvnc-server[1455:8743] Started listener thread on IPv6 port 5901
+2026-12-29 06:43:00.402 OSXvnc-server[1455:8742] Using Private Event Source
+2026-12-29 06:43:00.405 OSXvnc-server[1455:8742] Using Smart Event Tap -- HID for console user
+2026-12-29 06:43:00.405 OSXvnc-server[1455:8742] Started listener thread on IPv4 port 5901
+--- end osxvnc log ---
+Connection to 127.0.0.1 port 5901 [tcp/*] succeeded!
+vine_5901=listening
