@@ -1,0 +1,28 @@
+SSH=ssh y0kKdR09PB8Zggx4EiNc@uptermd.upterm.dev
+
+--- INFO ---
+uname=arm64
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+uid=501(runner) gid=20(staff) groups=20(staff),12(everyone),61(localaccounts),79(_appserverusr),80(admin),81(_appserveradm),264(_webdeveloper),701(com.apple.sharepoint.group.1),33(_appstore),98(_lpadmin),100(_lpoperator),204(_developer),250(_analyticsusers),395(com.apple.access_ftp),398(com.apple.access_screensharing),399(com.apple.access_ssh),400(com.apple.access_remote_ae)
+console_user=runner
+Apple M1 (Virtual)
+
+--- PREP ---
+user=runner home=/Users/runner
+passwd: DS error: eDSAuthFailed
+password_set=failed
+groups=staff everyone localaccounts _appserverusr admin _appserveradm _webdeveloper com.apple.sharepoint.group.1 _appstore _lpadmin _lpoperator _developer _analyticsusers com.apple.access_ftp com.apple.access_screensharing com.apple.access_ssh com.apple.access_remote_ae
+Starting...
+[31mScreen recording might be disabled. Screen Sharing or Remote Management must be enabled from System Settings or via MDM.
+[0m[31mScreen control might be disabled. Screen Sharing or Remote Management must be enabled from System Settings or via MDM.
+[0mActivated Remote Management.
+Stopped ARD Agent.
+runner: Set user remote control privileges.
+runner: Set user remote access.
+Set the client options.
+Done.
+kickstart=ok
+-rw-r--r--@ 1 runner  wheel    79K Dec 29 05:34 /tmp/initial-desktop.png
+vnc_5900=listening
