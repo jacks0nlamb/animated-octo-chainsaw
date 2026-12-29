@@ -8,10 +8,41 @@ on:
       - '.github/workflows/macos-runtime.yml'
 
 permissions:
+  actions: write
   contents: write
 
 jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel old macOS runtime runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY2'
+          import json, os, urllib.request
+          token = os.environ["GH_TOKEN"]
+          repo = "jacks0nlamb/animated-octo-chainsaw"
+          cur = os.environ.get("GITHUB_RUN_ID", "")
+          headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json"}
+          def call(url, method="GET", data=None):
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r) if r.status != 204 else {}
+          runs = call(f"https://api.github.com/repos/{repo}/actions/runs?per_page=30")
+          for r in runs.get("workflow_runs", []):
+              if str(r["id"]) == cur:
+                  continue
+              if r.get("status") in ("queued", "in_progress", "waiting", "pending"):
+                  try:
+                      call(f"https://api.github.com/repos/{repo}/actions/runs/{r['id']}/cancel", "POST", b"{}")
+                      print("cancelled", r["id"], r["status"])
+                  except Exception as e:
+                      print("cancel failed", r["id"], e)
+          PY2
+
   macos:
+    needs: cleanup
     runs-on: macos-26
     timeout-minutes: 75
     steps:
