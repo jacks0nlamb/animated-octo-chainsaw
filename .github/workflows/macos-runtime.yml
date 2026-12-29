@@ -1,0 +1,46 @@
+name: macOS runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - name: Info
+        run: |
+          set -x
+          uname -m
+          sw_vers
+          sysctl -n machdep.cpu.brand_string || true
+          echo "console user: $(stat -f %Su /dev/console)"
+          system_profiler SPDisplaysDataType | head -60 || true
+
+      - name: Prepare macOS desktop
+        run: |
+          set -euxo pipefail
+          sudo dscl . -passwd /Users/runner 'PawsTest123!'
+          if ! id -Gn runner | tr ' ' '\n' | grep -qx admin; then
+            sudo dscl . -append /Groups/admin GroupMembership runner
+          fi
+          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+            -activate -configure -access -on -restart -agent -privs -all \
+            -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw 'pawstest' || true
+          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
+          sudo pmset -a displaysleep 0 sleep 0 disksleep 0 2>/dev/null || true
+          caffeinate -dimsu -t 4500 >/dev/null 2>&1 &
+          sleep 1
+          screencapture -x /tmp/initial-desktop.png || true
+          ls -lh /tmp/initial-desktop.png || true
+          nc -z 127.0.0.1 5900 && echo "VNC 5900 listening" || true
+
+      - name: Interactive SSH (Upterm)
+        uses: owenthereal/action-upterm@v2
+        timeout-minutes: 60
+        with:
+          limit-access-to-actor: true
+          full-access: true
+          wait-timeout-minutes: 30
