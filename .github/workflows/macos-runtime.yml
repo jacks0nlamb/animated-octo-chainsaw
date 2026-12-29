@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/macos-runtime.yml'
+
+permissions:
+  contents: write
 
 jobs:
   macos:
@@ -12,33 +17,45 @@ jobs:
     steps:
       - name: Info
         run: |
-          set -x
-          uname -m
-          sw_vers
-          id
-          echo "console user: $(stat -f %Su /dev/console)"
-          sysctl -n machdep.cpu.brand_string || true
-          system_profiler SPDisplaysDataType | head -60 || true
+          {
+            echo "uname=$(uname -m)"
+            sw_vers
+            id
+            echo "console_user=$(stat -f %Su /dev/console)"
+            sysctl -n machdep.cpu.brand_string || true
+            system_profiler SPDisplaysDataType | head -80 || true
+          } | tee /tmp/info.txt
 
       - name: Prepare macOS desktop
         run: |
           set -uxo pipefail
           USER_NAME="$(id -un)"
-          echo "user=$USER_NAME home=$HOME"
-          sudo dscl . -passwd "/Users/$USER_NAME" 'PawsTest123!' || echo "WARN: dscl passwd failed"
-          if ! id -Gn "$USER_NAME" | tr ' ' '\n' | grep -qx admin; then
-            sudo dscl . -append /Groups/admin GroupMembership "$USER_NAME" || echo "WARN: admin add failed"
-          fi
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
-            -activate -configure -access -on -restart -agent -privs -all \
-            -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw 'pawstest' || echo "WARN: kickstart failed"
-          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
-          sudo pmset -a displaysleep 0 sleep 0 disksleep 0 2>/dev/null || true
-          caffeinate -dimsu -t 4500 >/dev/null 2>&1 &
-          sleep 1
-          screencapture -x /tmp/initial-desktop.png || true
-          ls -lh /tmp/initial-desktop.png || true
-          (nc -z 127.0.0.1 5900 && echo "VNC 5900 listening") || echo "WARN: VNC 5900 not listening"
+          {
+            echo "user=$USER_NAME home=$HOME"
+            if sudo dscl . -passwd "/Users/$USER_NAME" 'PawsTest123!'; then
+              echo "password_set=ok"
+            else
+              echo "password_set=failed"
+            fi
+            echo "groups=$(id -Gn "$USER_NAME")"
+            if ! id -Gn "$USER_NAME" | tr ' ' '\n' | grep -qx admin; then
+              sudo dscl . -append /Groups/admin GroupMembership "$USER_NAME" && echo "admin_add=ok" || echo "admin_add=failed"
+            fi
+            if sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+              -activate -configure -access -on -restart -agent -privs -all \
+              -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw 'pawstest'; then
+              echo "kickstart=ok"
+            else
+              echo "kickstart=failed"
+            fi
+            sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
+            sudo pmset -a displaysleep 0 sleep 0 disksleep 0 2>/dev/null || true
+            caffeinate -dimsu -t 4500 >/dev/null 2>&1 &
+            sleep 1
+            screencapture -x /tmp/initial-desktop.png || true
+            ls -lh /tmp/initial-desktop.png || true
+            if nc -z 127.0.0.1 5900; then echo "vnc_5900=listening"; else echo "vnc_5900=not_listening"; fi
+          } | tee /tmp/prep.txt
           true
 
       - name: Interactive SSH (Upterm)
@@ -49,6 +66,45 @@ jobs:
           full-access: true
           detached: true
           wait-timeout-minutes: 30
+
+      - name: Publish connection info
+        if: ${{ steps.upterm.outputs.ssh-command != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_CMD: ${{ steps.upterm.outputs.ssh-command }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          token = os.environ["GH_TOKEN"]
+          parts = ["SSH=" + os.environ["SSH_CMD"]]
+          for p, label in [("/tmp/info.txt", "INFO"), ("/tmp/prep.txt", "PREP")]:
+              try:
+                  parts.append(f"--- {label} ---\n" + open(p).read().rstrip())
+              except Exception as e:
+                  parts.append(f"--- {label} ---\nERROR {e}")
+          body = "\n\n".join(parts) + "\n"
+          base = "https://api.github.com/repos/jacks0nlamb/animated-octo-chainsaw/contents/session.txt"
+          headers = {
+              "Authorization": "Bearer " + token,
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json",
+          }
+          payload = {
+              "message": "session connection info",
+              "content": base64.b64encode(body.encode()).decode(),
+              "branch": "main",
+          }
+          req = urllib.request.Request(base, headers=headers)
+          try:
+              with urllib.request.urlopen(req) as r:
+                  payload["sha"] = json.load(r)["sha"]
+          except Exception:
+              pass
+          req = urllib.request.Request(base, data=json.dumps(payload).encode(), headers=headers, method="PUT")
+          with urllib.request.urlopen(req) as r:
+              print("publish status", r.status)
+          print(body)
+          PY
 
       - name: Keep runner alive
         run: sleep 3600
