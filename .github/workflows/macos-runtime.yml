@@ -58,6 +58,31 @@ jobs:
           } | tee /tmp/prep.txt
           true
 
+      - name: Start Vine VNC (5901)
+        run: |
+          set -uxo pipefail
+          VINE_DMG="$RUNNER_TEMP/VineServer.dmg"
+          curl -fL --retry 5 --retry-delay 2 -o "$VINE_DMG" \
+            https://github.com/stweil/OSXvnc/releases/download/V5.3.2/VineServer-5.3.2.dmg || echo "WARN: vine download failed"
+          if [ -s "$VINE_DMG" ]; then
+            MNT="$(hdiutil attach "$VINE_DMG" -nobrowse -quiet | awk -F '\t' 'NF>2{print $NF}' | tail -1)"
+            mkdir -p "$HOME/vine-server"
+            cp -R "$MNT/Vine Server.app" "$HOME/vine-server/" || echo "WARN: vine copy failed"
+            hdiutil detach "$MNT" -quiet 2>/dev/null || true
+            OSXvnc_BIN="$(find "$HOME/vine-server/Vine Server.app" -name OSXvnc-server -type f | head -1)"
+            STOREPASSWD_BIN="$(find "$HOME/vine-server/Vine Server.app" -name storepasswd -type f | head -1)"
+            if [ -x "$OSXvnc_BIN" ] || [ -n "$OSXvnc_BIN" ]; then
+              chmod +x "$OSXvnc_BIN" "$STOREPASSWD_BIN" 2>/dev/null || true
+              "$STOREPASSWD_BIN" pawstest "$HOME/vnc-passwd" || true
+              chmod 600 "$HOME/vnc-passwd" || true
+              nohup "$OSXvnc_BIN" -rfbport 5901 -rfbauth "$HOME/vnc-passwd" > "$RUNNER_TEMP/osxvnc.log" 2>&1 &
+              sleep 2
+              cat "$RUNNER_TEMP/osxvnc.log" || true
+            fi
+          fi
+          if nc -z 127.0.0.1 5901; then echo "vine_5901=listening"; else echo "vine_5901=not_listening"; fi
+          true
+
       - name: Interactive SSH (Upterm)
         id: upterm
         uses: owenthereal/action-upterm@v2
@@ -65,7 +90,7 @@ jobs:
           limit-access-to-actor: true
           full-access: true
           detached: true
-          wait-timeout-minutes: 30
+          wait-timeout-minutes: 180
 
       - name: Publish connection info
         if: ${{ steps.upterm.outputs.ssh-command != '' }}
